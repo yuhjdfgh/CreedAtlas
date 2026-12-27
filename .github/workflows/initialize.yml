@@ -1,0 +1,31 @@
+name: Initialize Creed Atlas
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/initialize.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify the original release and install the site
+        run: |
+          set -eu
+          test ! -e index.html
+          cat atlas.part0 atlas.part1 atlas.part2 > /tmp/atlas.zip
+          echo 'e81ac1cab7785fb21554f86c48ee2decc84411859ed771dbc9e336aad9d267c4  /tmp/atlas.zip' | sha256sum -c -
+          unzip -nq /tmp/atlas.zip
+          node tests/assets.cjs
+          node tests/site.cjs
+          git rm atlas.part0 atlas.part1 atlas.part2
+          git add .gitignore .nojekyll index.html assets data tests tools README.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Install verified AC1 atlas, tiles and screenshots'
+          git push origin HEAD:main
